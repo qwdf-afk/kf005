@@ -1,1 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台北市大安區｜門市環境與商圈活動儀表板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    .tab-active { background-color: #1e293b; color: #fff; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-12">
 
+  <!-- 緊急快訊列：平時隱藏，有警報時顯示 -->
+  <div id="alertContainer" class="hidden">
+    <div class="bg-red-600 text-white px-4 py-3 shadow-md">
+      <div class="max-w-4xl mx-auto flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xl animate-pulse">🌀</span>
+            <div>
+              <p class="font-bold text-sm sm:text-base">海上陸上颱風警報｜警報動態快訊</p>
+              <p class="text-xs text-red-100">暴風圈接近台灣東方海面，台北市大安區預計傍晚起風雨增強。</p>
+            </div>
+          </div>
+          <button onclick="toggleTyphoonPath()" class="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded shrink-0">收合/展開路徑圖</button>
+        </div>
+        <div class="bg-yellow-300 text-slate-900 font-bold text-xs sm:text-sm px-3 py-2 rounded-lg text-center shadow-sm">
+          ⚠️ 行政院人事行政總處通報：台北市今日【停止上班、停止上課】
+        </div>
+        <div id="typhoonPathBox" class="bg-slate-900/90 text-white p-3 rounded-lg border border-red-400/40">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold text-amber-300">颱風預測路徑圖（示意，待串接氣象署圖資）</span>
+            <span id="alertTime" class="text-[11px] text-slate-300">模擬狀態</span>
+          </div>
+          <svg viewBox="0 0 360 110" class="w-full h-24 bg-sky-950 rounded border border-sky-800">
+            <path d="M165,22 Q178,42 170,70 Q162,86 155,82 Q148,64 156,38 Z" fill="#16a34a" opacity="0.85" />
+            <text x="148" y="17" fill="#e2e8f0" font-size="9">台北</text>
+            <path d="M310,88 Q245,65 190,38 T105,16" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5,4" />
+            <circle cx="245" cy="65" r="16" fill="#ef4444" opacity="0.2" stroke="#fca5a5" stroke-width="1" />
+            <circle cx="245" cy="65" r="4" fill="#ef4444" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="font-bold text-base sm:text-lg text-slate-900">台北市大安區｜門市環境與商圈儀表板</h1>
+        <p class="text-[11px] text-slate-500">追蹤區間：2026/12/19 – 2027/01/19（未來一個月）</p>
+      </div>
+      <button id="simAlertBtn" onclick="toggleAlert()" class="text-xs bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 shrink-0">
+        模擬颱風/停班課
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-4 space-y-4">
+
+    <!-- 1. 天氣 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm sm:text-base">🌤️ 大安區天氣預報</h2>
+        <button onclick="refreshWeatherNote()" class="text-[11px] text-slate-500 hover:text-slate-800 border border-slate-200 px-2 py-0.5 rounded">重新整理提示</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white rounded-xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-sky-100">今日（12/19 週六）</p>
+            <p class="text-3xl font-bold mt-0.5">18°C</p>
+            <p class="text-xs text-sky-100 mt-1">多雲時陰｜降雨 20%</p>
+          </div>
+          <div class="text-4xl">⛅</div>
+        </div>
+        <div class="sm:col-span-2 bg-slate-50 rounded-xl p-3 border border-slate-100 overflow-x-auto">
+          <p class="text-xs font-semibold text-slate-500 mb-2">未來 7 天趨勢（示意，可手動對照氣象署）</p>
+          <div class="grid grid-cols-7 gap-1 text-center min-w-[340px] text-xs">
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>六</div><div class="text-base">⛅</div><div class="font-semibold">15–19°</div><div class="text-[10px] text-sky-600">20%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>日</div><div class="text-base">☀️</div><div class="font-semibold">16–22°</div><div class="text-[10px] text-sky-600">10%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>一</div><div class="text-base">🌦️</div><div class="font-semibold">15–19°</div><div class="text-[10px] text-sky-600">50%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>二</div><div class="text-base">🌧️</div><div class="font-semibold">14–17°</div><div class="text-[10px] text-sky-600">70%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>三</div><div class="text-base">☁️</div><div class="font-semibold">14–18°</div><div class="text-[10px] text-sky-600">30%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>四</div><div class="text-base">⛅</div><div class="font-semibold">15–20°</div><div class="text-[10px] text-sky-600">20%</div></div>
+            <div class="bg-white rounded-lg p-1.5 border border-slate-200"><div>五</div><div class="text-base">☀️</div><div class="font-semibold">16–22°</div><div class="text-[10px] text-sky-600">10%</div></div>
+          </div>
+        </div>
+      </div>
+      <p id="weatherStatus" class="text-[11px] text-slate-400 mt-2">本機靜態版：資料存於瀏覽器本機。</p>
+    </section>
+
+    <!-- 2. 臺北大巨蛋活動 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold text-sm sm:text-base">🏟️ 臺北大巨蛋活動（未來 30 天）</h2>
+        <div class="flex flex-wrap gap-1 text-[11px]">
+          <button onclick="filterDome('all', this)" class="dome-btn tab-active px-2 py-1 rounded-md border border-slate-200">全部</button>
+          <button onclick="filterDome('concert', this)" class="dome-btn px-2 py-1 rounded-md border border-slate-200">演唱會</button>
+          <button onclick="filterDome('sports', this)" class="dome-btn px-2 py-1 rounded-md border border-slate-200">球賽</button>
+          <button onclick="filterDome('special', this)" class="dome-btn px-2 py-1 rounded-md border border-slate-200">大型特殊</button>
+          <button onclick="toggleAddEventForm()" class="bg-slate-900 text-white px-2.5 py-1 rounded-md">＋新增活動</button>
+        </div>
+      </div>
+
+      <form id="addEventForm" onsubmit="addDomeEvent(event)" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+        <input id="evDate" type="text" required placeholder="日期（如 2027/01/09）" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+        <select id="evType" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+          <option value="concert">演唱會</option>
+          <option value="sports">球賽</option>
+          <option value="special">大型特殊</option>
+        </select>
+        <input id="evTitle" type="text" required placeholder="活動名稱" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+        <button type="submit" class="bg-emerald-600 text-white font-semibold rounded px-3 py-1.5">儲存至本機</button>
+      </form>
+
+      <div id="domeList" class="space-y-2 text-xs sm:text-sm"></div>
+    </section>
+
+    <!-- 3. 周邊商圈 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <h2 class="font-bold text-sm sm:text-base mb-3">🛍️ 周邊商圈與場館（松菸・國父紀念館・SOGO忠孝店）</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-900">遠東 Garden City（大巨蛋商場）</p>
+          <p class="text-slate-600 mt-1">12/16–12/31 檔期進行中，與演唱會散場人潮重疊。</p>
+        </div>
+        <div class="border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-900">遠東 SOGO 台北忠孝店</p>
+          <p class="text-slate-600 mt-1">關注年底聖誕檔期與跨年促銷人流。</p>
+        </div>
+        <div class="border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-900">松山文創園區（松菸）</p>
+          <p class="text-slate-600 mt-1">冬季週末市集、特展與快閃活動。</p>
+        </div>
+        <div class="border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-900">國父紀念館</p>
+          <p class="text-slate-600 mt-1">緊鄰大巨蛋散場動線，跨年煙火觀賞熱點。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 學校行事曆（僅保留未來區間重點） -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm sm:text-base">🏫 周邊學校重點日程（115 學年度第 1 學期）</h2>
+        <span class="text-[11px] bg-emerald-100 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">光復國小・復興實中小學部</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-slate-900 text-sm">光復國小</p>
+          <p class="text-slate-600">• 2026/12/25（五）行憲紀念日放假</p>
+          <p class="text-slate-600">• 2027/01/01（五）元旦放假</p>
+          <p class="text-rose-600 font-semibold">• 2027/01/20（三）第一學期結業式</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-slate-900 text-sm">復興實驗高級中學（小學部）</p>
+          <p class="text-slate-600">• 2026/12/25（五）行憲紀念日放假</p>
+          <p class="text-slate-600">• 2027/01/01（五）元旦放假</p>
+          <p class="text-rose-600 font-semibold">• 2027/01/20（三）第一學期休業式</p>
+        </div>
+      </div>
+      <p class="mt-2.5 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-[11px] text-blue-900">
+        📌 兩校統一：<b>2027/01/21（四）～ 02/10（三）寒假</b>（含 02/04–02/10 春節），<b>02/11（四）開學</b>。
+      </p>
+    </section>
+
+    <!-- 5. 月曆切換 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm sm:text-base">📅 假日與活動月曆</h2>
+        <div class="flex gap-1 text-xs">
+          <button id="mBtn12" onclick="switchMonth(12)" class="tab-active px-2.5 py-1 rounded border border-slate-200">2026/12</button>
+          <button id="mBtn1" onclick="switchMonth(1)" class="px-2.5 py-1 rounded border border-slate-200">2027/01</button>
+        </div>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+    </section>
+
+    <!-- 6. 歷史業績 CSV/Excel 上傳與查詢 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-sm sm:text-base">📊 歷史業績上傳與查詢（本機儲存）</h2>
+        <div class="flex gap-2 text-xs">
+          <button onclick="downloadSampleCsv()" class="border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-50">下載範例 CSV</button>
+          <button onclick="clearSalesData()" class="border border-rose-200 text-rose-600 px-2.5 py-1 rounded hover:bg-rose-50">清除業績</button>
+        </div>
+      </div>
+      <input type="file" id="csvInput" accept=".csv,.txt" onchange="handleCsvUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-slate-900 file:text-white">
+      <div class="flex gap-2">
+        <input id="queryInput" type="text" placeholder="查詢如：12/26、最高、平均、米津" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+        <button onclick="runSalesQuery()" class="bg-blue-600 text-white text-xs font-semibold px-4 py-1.5 rounded-lg">查詢</button>
+      </div>
+      <div id="salesResult" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">尚未上傳業績資料。</div>
+    </section>
+
+  </main>
+
+  <script>
+    const DEFAULT_EVENTS = [
+      { date: '2026/12/26–12/27', type: 'concert', title: '米津玄師 WORLD TOUR / GHOST（15:00 入場 / 18:00 開唱）' },
+      { date: '2027/01/01–01/03', type: 'special', title: '元旦連假商圈與場館人潮追蹤' },
+      { date: '2027/01/09–01/10', type: 'sports', title: '大巨蛋賽事/檔期預留欄位（待公告更新）' }
+    ];
+    let domeFilter = 'all';
+    let salesRows = JSON.parse(localStorage.getItem('daan_sales_v1') || '[]');
+
+    function getEvents() {
+      const saved = JSON.parse(localStorage.getItem('daan_events_v1') || 'null');
+      return saved || DEFAULT_EVENTS;
+    }
+
+    function renderEvents() {
+      const list = document.getElementById('domeList');
+      const labels = { concert: '演唱會', sports: '球賽', special: '大型特殊' };
+      const events = getEvents().filter(e => domeFilter === 'all' || e.type === domeFilter);
+      list.innerHTML = events.map(e => `
+        <div class="border border-slate-200 bg-slate-50/70 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div>
+            <span class="bg-slate-900 text-white text-[10px] px-1.5 py-0.5 rounded mr-1.5">${labels[e.type] || e.type}</span>
+            <span class="text-xs text-slate-500 font-semibold">${e.date}</span>
+            <p class="font-bold text-slate-900 mt-1">${e.title}</p>
+          </div>
+        </div>
+      `).join('') || '<p class="text-slate-400 text-xs">此分類目前無活動。</p>';
+    }
+
+    function filterDome(type, el) {
+      domeFilter = type;
+      document.querySelectorAll('.dome-btn').forEach(b => b.classList.remove('tab-active'));
+      el.classList.add('tab-active');
+      renderEvents();
+    }
+
+    function toggleAddEventForm() {
+      document.getElementById('addEventForm').classList.toggle('hidden');
+    }
+
+    function addDomeEvent(ev) {
+      ev.preventDefault();
+      const events = getEvents();
+      events.unshift({
+        date: document.getElementById('evDate').value.trim(),
+        type: document.getElementById('evType').value,
+        title: document.getElementById('evTitle').value.trim()
+      });
+      localStorage.setItem('daan_events_v1', JSON.stringify(events));
+      ev.target.reset();
+      toggleAddEventForm();
+      renderEvents();
+    }
+
+    function toggleAlert() {
+      const box = document.getElementById('alertContainer');
+      const btn = document.getElementById('simAlertBtn');
+      const hidden = box.classList.toggle('hidden');
+      btn.textContent = hidden ? '模擬颱風/停班課' : '關閉模擬警報';
+      if (!hidden) document.getElementById('alertTime').textContent = '更新：' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function toggleTyphoonPath() {
+      document.getElementById('typhoonPathBox').classList.toggle('hidden');
+    }
+
+    function refreshWeatherNote() {
+      document.getElementById('weatherStatus').textContent = '已更新提示時間：' + new Date().toLocaleTimeString('zh-TW');
+    }
+
+    function switchMonth(m) {
+      document.getElementById('mBtn12').classList.toggle('tab-active', m === 12);
+      document.getElementById('mBtn1').classList.toggle('tab-active', m === 1);
+      const grid = document.getElementById('calendarGrid');
+      const days = m === 12 ? 31 : 31;
+      const startOffset = m === 12 ? 2 : 5;
+      const headers = ['日','一','二','三','四','五','六'].map(d => `<div class="font-semibold text-slate-500 py-1">${d}</div>`).join('');
+      let cells = headers;
+      for (let i = 0; i < startOffset; i++) cells += '<div></div>';
+      for (let d = 1; d <= days; d++) {
+        let cls = 'p-1.5 rounded bg-slate-50';
+        let tag = '';
+        if (m === 12 && d === 19) { cls = 'p-1.5 rounded bg-blue-600 text-white font-bold'; tag = '<div class="text-[9px]">今天</div>'; }
+        if (m === 12 && d === 25) { cls = 'p-1.5 rounded bg-rose-600 text-white font-bold'; tag = '<div class="text-[9px]">行憲</div>'; }
+        if (m === 12 && (d === 26 || d === 27)) { cls = 'p-1.5 rounded bg-red-100 text-red-700 font-bold'; tag = '<div class="text-[9px]">米津</div>'; }
+        if (m === 12 && d === 31) { cls = 'p-1.5 rounded bg-amber-100 text-amber-800 font-bold'; tag = '<div class="text-[9px]">跨年</div>'; }
+        if (m === 1 && d === 1) { cls = 'p-1.5 rounded bg-rose-600 text-white font-bold'; tag = '<div class="text-[9px]">元旦</div>'; }
+        if (m === 1 && d === 20) { cls = 'p-1.5 rounded bg-emerald-100 text-emerald-800 font-bold'; tag = '<div class="text-[9px]">結業</div>'; }
+        cells += `<div class="${cls}">${d}${tag}</div>`;
+      }
+      grid.innerHTML = cells;
+    }
+
+    function downloadSampleCsv() {
+      const csv = '日期,營收,備註\n2026/12/12,185000,週末\n2026/12/13,201000,週末\n2026/12/18,162000,平日';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daan_sales_sample.csv';
+      a.click();
+    }
+
+    function handleCsvUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = reader.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        salesRows = lines.slice(1).map(line => {
+          const [date, amount, note] = line.split(',');
+          return { date: (date || '').trim(), amount: Number((amount || '0').replace(/[^\d.-]/g, '')) || 0, note: (note || '').trim() };
+        }).filter(r => r.date);
+        localStorage.setItem('daan_sales_v1', JSON.stringify(salesRows));
+        document.getElementById('salesResult').textContent = `已匯入 ${salesRows.length} 筆業績資料。`;
+      };
+      reader.readAsText(file);
+    }
+
+    function clearSalesData() {
+      salesRows = [];
+      localStorage.removeItem('daan_sales_v1');
+      document.getElementById('salesResult').textContent = '已清除本機業績資料。';
+    }
+
+    function runSalesQuery() {
+      const q = document.getElementById('queryInput').value.trim();
+      const box = document.getElementById('salesResult');
+      if (!salesRows.length) { box.textContent = '目前沒有業績資料，請先上傳 CSV。'; return; }
+      if (q.includes('最高')) {
+        const top = [...salesRows].sort((a, b) => b.amount - a.amount)[0];
+        box.textContent = `最高單日：${top.date}（${top.amount.toLocaleString()} 元，${top.note || '無備註'}）`;
+        return;
+      }
+      if (q.includes('平均')) {
+        const avg = Math.round(salesRows.reduce((s, r) => s + r.amount, 0) / salesRows.length);
+        box.textContent = `共 ${salesRows.length} 筆，平均單日：${avg.toLocaleString()} 元。`;
+        return;
+      }
+      const hits = salesRows.filter(r => r.date.includes(q) || r.note.includes(q));
+      box.textContent = hits.length ? hits.map(r => `${r.date}：${r.amount.toLocaleString()} 元（${r.note}）`).join(' / ') : '找不到符合的紀錄。';
+    }
+
+    renderEvents();
+    switchMonth(12);
+    if (salesRows.length) document.getElementById('salesResult').textContent = `已載入本機 ${salesRows.length} 筆業績資料。`;
+  </script>
+</body>
+</html>
